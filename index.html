@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChainSentinel — Autonomous DeFi Monitor</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080c10;
+      --surface: #0d1117;
+      --surface2: #111820;
+      --border: #1e2d3d;
+      --border2: #243447;
+      --accent: #00e5a0;
+      --accent2: #00b8ff;
+      --accent3: #ff6b35;
+      --accent4: #ffd60a;
+      --danger: #ff3b5c;
+      --warn: #ffaa00;
+      --text: #e2eaf3;
+      --text2: #7a9ab8;
+      --text3: #3d5a73;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(rgba(0, 229, 160, 0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 160, 0.015) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    .logo {
+      padding: 22px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #000;
+      font-weight: 900;
+    }
+
+    .logo-text {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .logo-sub {
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .nav {
+      padding: 12px 0;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+      border-left: 2px solid transparent;
+    }
+
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-item.active {
+      color: var(--accent);
+      border-left-color: var(--accent);
+      background: rgba(0, 229, 160, 0.05);
+    }
+
+    .nav-item .icon {
+      font-size: 15px;
+      width: 20px;
+      text-align: center;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--danger);
+      color: #fff;
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    .sidebar-bottom {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .agent-status {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.5s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.4);
+      }
+
+      50% {
+        opacity: .7;
+        box-shadow: 0 0 0 6px rgba(0, 229, 160, 0);
+      }
+    }
+
+    .agent-label {
+      font-size: 11px;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent);
+    }
+
+    .agent-sub {
+      font-size: 9px;
+      color: var(--text3);
+      margin-top: 1px;
+    }
+
+    .main {
+      margin-left: 220px;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    .ticker-wrap {
+      background: rgba(0, 0, 0, 0.4);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      height: 34px;
+      display: flex;
+      align-items: center;
+    }
+
+    .ticker-track {
+      display: flex;
+      gap: 40px;
+      animation: ticker 35s linear infinite;
+      white-space: nowrap;
+      padding: 0 20px;
+    }
+
+    @keyframes ticker {
+      from {
+        transform: translateX(0);
+      }
+
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    .ticker-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .ticker-sym {
+      color: var(--text2);
+    }
+
+    .up {
+      color: var(--accent);
+    }
+
+    .down {
+      color: var(--danger);
+    }
+
+    .neutral {
+      color: var(--text2);
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: rgba(8, 12, 16, 0.96);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 26px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      z-index: 50;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 800;
+      flex: 1;
+    }
+
+    .page-sub {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text2);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .algo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(0, 184, 255, 0.08);
+      border: 1px solid rgba(0, 184, 255, 0.2);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent2);
+    }
+
+    .chain-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .chain-pill:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chain-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .2s;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+
+    .btn-primary:hover {
+      background: #00ffb3;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border2);
+      color: var(--text2);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent2);
+      color: var(--accent2);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 7px 26px;
+      background: rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text3);
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .page {
+      display: none;
+      padding: 24px 26px;
+      animation: fadeIn .3s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2-1 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .card-body {
+      padding: 14px 18px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .metric-card:hover {
+      border-color: var(--border2);
+      box-shadow: 0 0 30px rgba(0, 229, 160, 0.05);
+    }
+
+    .accent-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text3);
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .metric-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1;
+      margin-bottom: 5px;
+    }
+
+    .metric-change {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chart-area {
+      position: relative;
+      height: 155px;
+      overflow: hidden;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+
+    .activity-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .activity-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .activity-title {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .activity-desc {
+      font-size: 10px;
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .activity-time {
+      font-size: 9px;
+      color: var(--text3);
+      font-family: 'Space Mono', monospace;
+      margin-top: 2px;
+    }
+
+    .activity-amount {
+      text-align: right;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'DM Mono', monospace;
+      flex-shrink: 0;
+    }
+
+    .risk-bar-wrap {
+      margin-bottom: 11px;
+    }
+
+    .risk-label-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+    }
+
+    .risk-label {
+      font-size: 11px;
+      color: var(--text2);
+    }
+
+    .risk-val {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      font-weight: 600;
+    }
+
+    .risk-track {
+      height: 5px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .risk-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width .8s ease;
+    }
+
+    .alert-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      cursor: pointer;
+      transition: border-color .2s;
+    }
+
+    .alert-card:hover {
+      border-color: var(--border2);
+    }
+
+    .alert-card.critical {
+      border-left: 3px solid var(--danger);
+    }
+
+    .alert-card.warning {
+      border-left: 3px solid var(--warn);
+    }
+
+    .alert-card.info {
+      border-left: 3px solid var(--accent2);
+    }
+
+    .alert-card.success {
+      border-left: 3px solid var(--accent);
+    }
+
+    .alert-icon {
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .alert-body {
+      flex: 1;
+    }
+
+    .alert-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .alert-desc {
+      font-size: 11px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    .alert-meta {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .alert-tag {
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      padding: 2px 7px;
+      border-radius: 10px;
+      background: var(--surface2);
+      color: var(--text2);
+    }
+
+    .proto-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .proto-table th {
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 7px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .proto-table td {
+      padding: 11px 12px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .proto-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .proto-table tr:hover td {
+      background: rgba(255, 255, 255, .01);
+    }
+
+    .token-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .token-icon {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .health-pill {
+      font-size: 9px;
+      font-family: 'DM Mono', monospace;
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .health-good {
+      background: rgba(0, 229, 160, .1);
+      color: var(--accent);
+    }
+
+    .health-warn {
+      background: rgba(255, 170, 0, .1);
+      color: var(--warn);
+    }
+
+    .health-bad {
+      background: rgba(255, 59, 92, .1);
+      color: var(--danger);
+    }
+
+    .wallet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .wallet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wallet-card:hover {
+      border-color: var(--accent2);
+      box-shadow: 0 0 20px rgba(0, 184, 255, .07);
+      transform: translateY(-2px);
+    }
+
+    .wallet-card.connected {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(0, 229, 160, .07);
+    }
+
+    .wallet-logo {
+      font-size: 34px;
+      margin-bottom: 9px;
+    }
+
+    .wallet-name {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .wallet-desc {
+      font-size: 10px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .wallet-status {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      padding: 2px 6px;
+      border-radius: 10px;
+      background: rgba(0, 229, 160, .1);
+      color: var(--accent);
+    }
+
+    .config-section {
+      margin-bottom: 26px;
+    }
+
+    .config-title {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text2);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .config-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(30, 45, 61, .4);
+    }
+
+    .config-row:last-child {
+      border-bottom: none;
+    }
+
+    .config-label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .config-desc {
+      font-size: 10px;
+      color: var(--text2);
+      margin-top: 2px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .toggle {
+      width: 40px;
+      height: 22px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 11px;
+      cursor: pointer;
+      position: relative;
+      transition: background .2s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform .2s;
+    }
+
+    .toggle.on::after {
+      transform: translateX(18px);
+    }
+
+    .input-field {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      width: 170px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent);
+    }
+
+    .select-field {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .protocol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .protocol-row:last-child {
+      border-bottom: none;
+    }
+
+    .protocol-name {
+      font-size: 12px;
+      font-weight: 600;
+      width: 90px;
+    }
+
+    .protocol-bar-wrap {
+      flex: 1;
+    }
+
+    .protocol-bar-track {
+      height: 4px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .protocol-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .protocol-tvl {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text2);
+      width: 70px;
+      text-align: right;
+    }
+
+    .protocol-change {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      width: 55px;
+      text-align: right;
+    }
+
+    .tx-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+    }
+
+    .tx-row:last-child {
+      border-bottom: none;
+    }
+
+    .tx-hash {
+      color: var(--accent2);
+      cursor: pointer;
+    }
+
+    .tx-hash:hover {
+      text-decoration: underline;
+    }
+
+    .tx-type {
+      color: var(--text2);
+      width: 75px;
+    }
+
+    .tx-amount {
+      color: var(--text);
+      flex: 1;
+    }
+
+    .tx-status {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .tx-confirmed {
+      background: rgba(0, 229, 160, .1);
+      color: var(--accent);
+    }
+
+    .tx-pending {
+      background: rgba(255, 170, 0, .1);
+      color: var(--warn);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .75);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 16px;
+      padding: 26px;
+      width: 430px;
+      max-width: 90vw;
+      transform: translateY(16px);
+      transition: transform .2s;
+    }
+
+    .modal-overlay.open .modal {
+      transform: translateY(0);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .modal-sub {
+      font-size: 11px;
+      color: var(--text2);
+      margin-bottom: 22px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .modal-wallet-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: all .2s;
+      margin-bottom: 8px;
+    }
+
+    .modal-wallet-item:hover {
+      border-color: var(--accent);
+    }
+
+    .modal-wallet-item.active {
+      border-color: var(--accent);
+      background: rgba(0, 229, 160, .04);
+    }
+
+    .mwi-logo {
+      font-size: 26px;
+    }
+
+    .mwi-name {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mwi-addr {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text2);
+    }
+
+    .mwi-arrow {
+      color: var(--text3);
+      font-size: 18px;
+      margin-left: auto;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .section-sub {
+      font-size: 10px;
+      font-family: 'Space Mono', monospace;
+      color: var(--text2);
+      margin-top: 1px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 11px 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      min-width: 250px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, .4);
+      animation: toastIn .3s ease;
+      cursor: pointer;
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .toast.removing {
+      animation: toastOut .3s ease forwards;
+    }
+
+    @keyframes toastOut {
+      to {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+    }
+
+    .scrollable {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .scrollable::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .scrollable::-webkit-scrollbar-thumb {
+      background: var(--border2);
+      border-radius: 2px;
+    }
+
+    code-block {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      line-height: 1.9;
+      color: var(--text2);
+      display: block;
+    }
+
+    @media(max-width:1100px) {
+      .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .wallet-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- WALLET MODAL -->
+  <div class="modal-overlay" id="walletModal">
+    <div class="modal">
+      <div class="modal-title">Connect Wallet</div>
+      <div class="modal-sub">AlgoKit + Algo SDK — Select your wallet provider</div>
+      <div class="modal-wallet-item" onclick="connectWallet('Pera Wallet','ALGO7F...Pera9',this)">
+        <div class="mwi-logo">🦊</div>
+        <div>
+          <div class="mwi-name">Pera Wallet</div>
+          <div class="mwi-addr">Algorand Mobile &amp; Browser</div>
+        </div>
+        <div class="mwi-arrow">›</div>
+      </div>
+      <div class="modal-wallet-item" onclick="connectWallet('MyAlgo Wallet','ALGO3A...MyA3c',this)">
+        <div class="mwi-logo">🔐</div>
+        <div>
+          <div class="mwi-name">MyAlgo Wallet</div>
+          <div class="mwi-addr">Algorand Web Wallet</div>
+        </div>
+        <div class="mwi-arrow">›</div>
+      </div>
+      <div class="modal-wallet-item" onclick="connectWallet('Defly Wallet','ALGOB3...Def8a',this)">
+        <div class="mwi-logo">⚡</div>
+        <div>
+          <div class="mwi-name">Defly Wallet</div>
+          <div class="mwi-addr">DeFi-first Algorand Wallet</div>
+        </div>
+        <div class="mwi-arrow">›</div>
+      </div>
+      <div class="modal-wallet-item" onclick="connectWallet('WalletConnect','ALGOD2...WC1f4',this)">
+        <div class="mwi-logo">🔗</div>
+        <div>
+          <div class="mwi-name">WalletConnect v2</div>
+          <div class="mwi-addr">Multi-chain via AlgoKit</div>
+        </div>
+        <div class="mwi-arrow">›</div>
+      </div>
+      <div class="modal-wallet-item" onclick="connectWallet('KMD LocalNet','kmd-local-dev-0001',this)">
+        <div class="mwi-logo">🛠</div>
+        <div>
+          <div class="mwi-name">KMD (LocalNet)</div>
+          <div class="mwi-addr">AlgoKit LocalNet dev account</div>
+        </div>
+        <div class="mwi-arrow">›</div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">⬡</div>
+      <div>
+        <div class="logo-text">ChainSentinel</div>
+        <div class="logo-sub">DEFI AGENT</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-item active" onclick="showPage('dashboard',this)"><span class="icon">◈</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('portfolio',this)"><span class="icon">◎</span>Portfolio</div>
+      <div class="nav-item" onclick="showPage('alerts',this)"><span class="icon">◉</span>Alerts<span class="nav-badge"
+          id="alertBadge">3</span></div>
+      <div class="nav-item" onclick="showPage('transactions',this)"><span class="icon">⊕</span>Transactions</div>
+      <div class="nav-item" onclick="showPage('wallets',this)"><span class="icon">◫</span>Wallets</div>
+      <div class="nav-item" onclick="showPage('config',this)"><span class="icon">⊙</span>Configuration</div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="agent-status">
+        <div class="pulse-dot"></div>
+        <div>
+          <div class="agent-label">AGENT ACTIVE</div>
+          <div class="agent-sub">Scanning every 12s</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="ticker-wrap">
+      <div class="ticker-track" id="ticker"></div>
+    </div>
+
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">Overview Dashboard</div>
+        <div class="page-sub" id="pageDesc">Real-time DeFi monitoring · Algorand network</div>
+      </div>
+      <div class="topbar-right">
+        <div class="algo-badge">⬡ ALGO MAINNET</div>
+        <div class="chain-pill" onclick="openModal()">
+          <div class="chain-dot"></div><span id="connectedWallet">Connect Wallet</span>
+        </div>
+        <button class="btn btn-primary" onclick="runScan()">⚡ Run Scan</button>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot"></div>Block #<span id="blockNum">42,891,234</span>
+      </div>
+      <div class="status-item">
+        <div class="status-dot" style="background:var(--accent2)"></div>TPS: <span id="tps">1,823</span>
+      </div>
+      <div class="status-item">Agent scans: <span id="scanCount">847</span></div>
+      <div class="status-item">Alerts fired: <span id="alertFired">23</span></div>
+      <div class="status-item" style="margin-left:auto">Last scan: <span id="lastScan">2s ago</span></div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="grid-4">
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent),transparent)"></div>
+          <div class="metric-label">Portfolio Value</div>
+          <div class="metric-value" id="portfolioVal">$84,231</div>
+          <div class="metric-change up">↑ +3.2% 24h</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent2),transparent)"></div>
+          <div class="metric-label">Monitored Protocols</div>
+          <div class="metric-value" style="color:var(--accent2)">12</div>
+          <div class="metric-change neutral">4 Algorand · 8 EVM</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--warn),transparent)"></div>
+          <div class="metric-label">Risk Score</div>
+          <div class="metric-value" style="color:var(--warn)">42</div>
+          <div class="metric-change neutral">Medium · 2 threats</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent3),transparent)"></div>
+          <div class="metric-label">Pending Alerts</div>
+          <div class="metric-value" style="color:var(--accent3)" id="pendingAlertsCount">3</div>
+          <div class="metric-change down">↑ 2 new this scan</div>
+        </div>
+      </div>
+
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Portfolio Performance (30d)</div>
+            <div style="display:flex;gap:10px">
+              <span style="font-size:10px;font-family:monospace;color:var(--text3);cursor:pointer"
+                onclick="this.style.color='var(--accent)';this.style.fontWeight='700'">7D</span>
+              <span
+                style="font-size:10px;font-family:monospace;color:var(--accent);font-weight:700;cursor:pointer">30D</span>
+              <span style="font-size:10px;font-family:monospace;color:var(--text3);cursor:pointer">90D</span>
+            </div>
+          </div>
+          <div class="card-body" style="padding-bottom:0">
+            <div class="chart-area"><svg class="chart-svg" id="portfolioChart" viewBox="0 0 600 155"
+                preserveAspectRatio="none"></svg></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Risk Indicators</div><span class="health-pill health-warn">MEDIUM</span>
+          </div>
+          <div class="card-body">
+            <div class="risk-bar-wrap">
+              <div class="risk-label-row"><span class="risk-label">Liquidation Risk</span><span
+                  class="risk-val up">18%</span></div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:18%;background:var(--accent)"></div>
+              </div>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-label-row"><span class="risk-label">Smart Contract Risk</span><span class="risk-val"
+                  style="color:var(--warn)">45%</span></div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:45%;background:var(--warn)"></div>
+              </div>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-label-row"><span class="risk-label">Market Volatility</span><span class="risk-val"
+                  style="color:var(--accent2)">62%</span></div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:62%;background:var(--accent2)"></div>
+              </div>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-label-row"><span class="risk-label">Impermanent Loss</span><span
+                  class="risk-val up">9%</span></div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:9%;background:var(--accent)"></div>
+              </div>
+            </div>
+            <div class="risk-bar-wrap">
+              <div class="risk-label-row"><span class="risk-label">Rug Pull Index</span><span
+                  class="risk-val down">78%</span></div>
+              <div class="risk-track">
+                <div class="risk-fill" style="width:78%;background:var(--danger)"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Live Activity Feed</div>
+            <div class="spinner"></div>
+          </div>
+          <div class="card-body scrollable" id="activityFeed"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Protocol TVL</div>
+          </div>
+          <div class="card-body">
+            <div class="protocol-row">
+              <div class="protocol-name">Folks Finance</div>
+              <div class="protocol-bar-wrap">
+                <div class="protocol-bar-track">
+                  <div class="protocol-bar-fill" style="width:72%;background:var(--accent)"></div>
+                </div>
+              </div>
+              <div class="protocol-tvl">$284M</div>
+              <div class="protocol-change up">+2.1%</div>
+            </div>
+            <div class="protocol-row">
+              <div class="protocol-name">Algofi</div>
+              <div class="protocol-bar-wrap">
+                <div class="protocol-bar-track">
+                  <div class="protocol-bar-fill" style="width:58%;background:var(--accent2)"></div>
+                </div>
+              </div>
+              <div class="protocol-tvl">$189M</div>
+              <div class="protocol-change down">-0.8%</div>
+            </div>
+            <div class="protocol-row">
+              <div class="protocol-name">Tinyman</div>
+              <div class="protocol-bar-wrap">
+                <div class="protocol-bar-track">
+                  <div class="protocol-bar-fill" style="width:44%;background:var(--accent3)"></div>
+                </div>
+              </div>
+              <div class="protocol-tvl">$142M</div>
+              <div class="protocol-change up">+5.3%</div>
+            </div>
+            <div class="protocol-row">
+              <div class="protocol-name">Pact.fi</div>
+              <div class="protocol-bar-wrap">
+                <div class="protocol-bar-track">
+                  <div class="protocol-bar-fill" style="width:29%;background:var(--accent4)"></div>
+                </div>
+              </div>
+              <div class="protocol-tvl">$93M</div>
+              <div class="protocol-change up">+1.2%</div>
+            </div>
+            <div class="protocol-row">
+              <div class="protocol-name">Humble</div>
+              <div class="protocol-bar-wrap">
+                <div class="protocol-bar-track">
+                  <div class="protocol-bar-fill" style="width:18%;background:var(--warn)"></div>
+                </div>
+              </div>
+              <div class="protocol-tvl">$58M</div>
+              <div class="protocol-change down">-3.1%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PORTFOLIO -->
+    <div class="page" id="page-portfolio">
+      <div class="grid-4">
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent),transparent)"></div>
+          <div class="metric-label">Total Value Locked</div>
+          <div class="metric-value">$51,820</div>
+          <div class="metric-change up">↑ +4.1%</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent2),transparent)"></div>
+          <div class="metric-label">Yield Earned</div>
+          <div class="metric-value" style="color:var(--accent2)">$3,241</div>
+          <div class="metric-change up">↑ 12.3% APY</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--danger),transparent)"></div>
+          <div class="metric-label">Unrealized P&amp;L</div>
+          <div class="metric-value" style="color:var(--danger)">-$890</div>
+          <div class="metric-change down">↓ -1.7%</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent4),transparent)"></div>
+          <div class="metric-label">Health Factor</div>
+          <div class="metric-value" style="color:var(--accent4)">2.34</div>
+          <div class="metric-change neutral">Safe &gt; 1.0</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header" style="padding:14px 18px">
+          <div class="card-title">Holdings &amp; Positions</div>
+          <div style="display:flex;gap:8px"><button class="btn btn-outline"
+              style="font-size:10px;padding:5px 11px">Export CSV</button><button class="btn btn-primary"
+              style="font-size:10px;padding:5px 11px" onclick="showToast('Opening add protocol modal...','info')">+ Add
+              Protocol</button></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="proto-table">
+            <thead>
+              <tr>
+                <th>Asset / Protocol</th>
+                <th>Balance</th>
+                <th>USD Value</th>
+                <th>APY</th>
+                <th>7D Change</th>
+                <th>Health</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Allocation Breakdown</div>
+          </div>
+          <div class="card-body" style="display:flex;gap:20px;align-items:center">
+            <div style="position:relative;flex-shrink:0">
+              <svg viewBox="0 0 160 160" width="150" height="150" id="donutChart"></svg>
+              <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+                <div style="font-size:17px;font-weight:800">$84K</div>
+                <div style="font-size:9px;font-family:monospace;color:var(--text2)">TOTAL</div>
+              </div>
+            </div>
+            <div id="donutLegend" style="flex:1"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Weekly Yield History</div>
+          </div>
+          <div class="card-body"><svg viewBox="0 0 320 130" width="100%" id="yieldChart">
+              <defs>
+                <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00e5a0" stop-opacity=".9" />
+                  <stop offset="100%" stop-color="#00e5a0" stop-opacity=".3" />
+                </linearGradient>
+              </defs>
+            </svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="page" id="page-alerts">
+      <div class="grid-3">
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--danger),transparent)"></div>
+          <div class="metric-label">Critical</div>
+          <div class="metric-value" style="color:var(--danger)">1</div>
+          <div class="metric-change neutral">Immediate action needed</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--warn),transparent)"></div>
+          <div class="metric-label">Warnings</div>
+          <div class="metric-value" style="color:var(--warn)">2</div>
+          <div class="metric-change neutral">Review within 1h</div>
+        </div>
+        <div class="metric-card">
+          <div class="accent-bar" style="background:linear-gradient(90deg,var(--accent2),transparent)"></div>
+          <div class="metric-label">Info / Opportunities</div>
+          <div class="metric-value" style="color:var(--accent2)">5</div>
+          <div class="metric-change neutral">Resolved today: 18</div>
+        </div>
+      </div>
+      <div class="section-header">
+        <div>
+          <div class="section-title">Active Alerts</div>
+          <div class="section-sub">AI agent-generated · Blockchain-verified logs</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline" style="font-size:10px;padding:5px 11px" onclick="markAllRead()">Mark All
+            Read</button>
+          <button class="btn btn-primary" style="font-size:10px;padding:5px 11px" onclick="generateAlert()">⚡ Simulate
+            Alert</button>
+        </div>
+      </div>
+      <div id="alertsContainer"></div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="page" id="page-transactions">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Blockchain Transaction Log</div>
+          <div class="section-sub">On-chain verified · Transparent agent activity</div>
+        </div>
+        <div class="algo-badge">⬡ Algorand Mainnet</div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding:0 18px">
+          <div id="txLog"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WALLETS -->
+    <div class="page" id="page-wallets">
+      <div class="section-header">
+        <div>
+          <div class="section-title">Wallet Management</div>
+          <div class="section-sub">AlgoKit SDK · Pera · MyAlgo · Defly · WalletConnect</div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">+ Connect Wallet</button>
+      </div>
+      <div class="wallet-grid" id="walletGrid"></div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">AlgoKit SDK Integration</div>
+          <div class="algo-badge">⬡ Live</div>
+        </div>
+        <div class="card-body">
+          <div
+            style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;font-family:'DM Mono',monospace;font-size:11px;line-height:1.9;color:var(--text2)">
+            <span style="color:var(--text3)">// ChainSentinel × AlgoKit initialization</span><br>
+            <span style="color:var(--accent2)">import</span> { AlgorandClient } <span
+              style="color:var(--accent2)">from</span> <span
+              style="color:var(--accent4)">'@algorandfoundation/algokit-utils'</span>;<br>
+            <span style="color:var(--accent2)">import</span> { PeraWalletConnect } <span
+              style="color:var(--accent2)">from</span> <span
+              style="color:var(--accent4)">'@perawallet/connect'</span>;<br>
+            <span style="color:var(--accent2)">import</span> algosdk <span style="color:var(--accent2)">from</span>
+            <span style="color:var(--accent4)">'algosdk'</span>;<br><br>
+            <span style="color:var(--text3)">// Connect to Algorand node</span><br>
+            <span style="color:var(--accent)">const</span> algod = AlgorandClient.<span
+              style="color:var(--accent2)">mainNet</span>();<br>
+            <span style="color:var(--accent)">const</span> peraWallet = <span style="color:var(--accent2)">new</span>
+            PeraWalletConnect();<br><br>
+            <span style="color:var(--text3)">// Subscribe to on-chain events for DeFi monitoring</span><br>
+            <span style="color:var(--accent)">const</span> monitor = <span style="color:var(--accent2)">await</span>
+            sentinel.<span style="color:var(--accent3)">watchAccount</span>(address, {<br>
+            &nbsp;&nbsp;onTransaction: <span style="color:var(--accent2)">(tx)</span> => aiAgent.<span
+              style="color:var(--accent3)">analyze</span>(tx),<br>
+            &nbsp;&nbsp;onLiquidation: <span style="color:var(--accent2)">(evt)</span> => alerts.<span
+              style="color:var(--accent3)">fire</span>('CRITICAL', evt),<br>
+            &nbsp;&nbsp;onTVLChange: <span style="color:var(--accent2)">(pct)</span> => pct &gt; 15 &amp;&amp;
+            alerts.<span style="color:var(--accent3)">fire</span>('WARNING', pct),<br>
+            });
+          </div>
+          <div style="margin-top:12px;display:flex;align-items:center;gap:8px">
+            <div class="pulse-dot"></div>
+            <span style="font-size:11px;font-family:monospace;color:var(--accent)">AlgoKit SDK active · Monitoring
+              Algorand Mainnet</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="page" id="page-config">
+      <div class="grid-2">
+        <div>
+          <div class="config-section">
+            <div class="config-title">Agent Behavior</div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Auto-scan Interval</div>
+                <div class="config-desc">Blockchain polling frequency</div>
+              </div><select class="select-field">
+                <option>Every 12 seconds</option>
+                <option>Every 30 seconds</option>
+                <option>Every 1 minute</option>
+                <option>Every 5 minutes</option>
+              </select>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">AI Risk Analysis</div>
+                <div class="config-desc">ML-based threat detection engine</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">On-chain Alert Logging</div>
+                <div class="config-desc">Write alerts to Algorand blockchain</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Autonomous Rebalancing</div>
+                <div class="config-desc">Auto-execute protective transactions</div>
+              </div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Flash Loan Detection</div>
+                <div class="config-desc">Monitor for suspicious arbitrage</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+          <div class="config-section">
+            <div class="config-title">Alert Thresholds</div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Liquidation Warning</div>
+                <div class="config-desc">Health factor threshold</div>
+              </div><input class="input-field" type="number" value="1.5" step="0.1" style="width:100px" />
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Price Drop Alert</div>
+                <div class="config-desc">Alert on % single-asset drop</div>
+              </div><input class="input-field" type="number" value="10" style="width:100px" />
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">TVL Change Alert</div>
+                <div class="config-desc">Alert on protocol TVL % shift</div>
+              </div><input class="input-field" type="number" value="20" style="width:100px" />
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Whale Threshold (ALGO)</div>
+                <div class="config-desc">Monitor wallets above this size</div>
+              </div><input class="input-field" type="number" value="500000" style="width:120px" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="config-section">
+            <div class="config-title">Notifications</div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Browser Push</div>
+                <div class="config-desc">In-browser alert notifications</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Telegram Bot</div>
+                <div class="config-desc">Critical alerts via Telegram</div>
+              </div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Email Digest</div>
+                <div class="config-desc">Daily summary email</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Webhook URL</div>
+                <div class="config-desc">POST to custom endpoint</div>
+              </div><input class="input-field" type="text" placeholder="https://api.you.com/hook" />
+            </div>
+          </div>
+          <div class="config-section">
+            <div class="config-title">Monitored Protocols</div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Folks Finance</div>
+                <div class="config-desc">Lending &amp; borrowing on Algorand</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Tinyman AMM</div>
+                <div class="config-desc">Algorand decentralized exchange</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Algofi</div>
+                <div class="config-desc">Full DeFi suite on Algorand</div>
+              </div>
+              <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="config-row">
+              <div>
+                <div class="config-label">Pact.fi</div>
+                <div class="config-desc">AMM protocol on Algorand</div>
+              </div>
+              <div class="toggle" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <button class="btn btn-primary" style="flex:1" onclick="saveConfig()">💾 Save Configuration</button>
+            <button class="btn btn-outline" onclick="showToast('Reset to defaults','info')">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ====== DATA ======
+    const TICKERS = [
+      { sym: 'ALGO', price: 0.2143, chg: 2.31 }, { sym: 'USDC', price: 1.0001, chg: 0.01 },
+      { sym: 'goBTC', price: 63241.8, chg: -0.82 }, { sym: 'goETH', price: 3421.55, chg: 1.44 },
+      { sym: 'USDT', price: 0.9998, chg: -0.02 }, { sym: 'OPUL', price: 0.0341, chg: 8.21 },
+      { sym: 'DEFLY', price: 0.1223, chg: 3.87 }, { sym: 'VEST', price: 0.0018, chg: -4.1 },
+      { sym: 'LAMP', price: 0.0082, chg: -1.23 }, { sym: 'TINY', price: 0.0041, chg: 1.9 },
+    ];
+    const ACTIVITIES = [
+      { icon: '💧', bg: 'rgba(0,229,160,.12)', title: 'Large Liquidity Add', desc: 'ALGO/USDC pool · Tinyman AMM', amount: '+$142K', time: '3s ago', cls: 'up' },
+      { icon: '⚠️', bg: 'rgba(255,170,0,.12)', title: 'Health Factor Warning', desc: 'Folks Finance · HF dropped to 1.31', amount: 'HF:1.31', time: '18s ago', cls: 'neutral' },
+      { icon: '🔁', bg: 'rgba(0,184,255,.12)', title: 'Large Swap Detected', desc: '500K ALGO → USDC · Tinyman', amount: '$107K', time: '44s ago', cls: 'neutral' },
+      { icon: '📈', bg: 'rgba(0,229,160,.12)', title: 'Yield Opportunity', desc: 'USDC-ALGO LP · 28.4% APY live', amount: 'APY+', time: '1m ago', cls: 'up' },
+      { icon: '🔴', bg: 'rgba(255,59,92,.12)', title: 'Liquidation Event', desc: '0xDEF321 · $8.2K collateral seized', amount: '-$8.2K', time: '2m ago', cls: 'down' },
+      { icon: '🔗', bg: 'rgba(0,184,255,.12)', title: 'New Contract Deployed', desc: 'TEAL App ID #1204391 · Verified', amount: 'NEW', time: '4m ago', cls: 'neutral' },
+    ];
+    const PORTFOLIO = [
+      { asset: 'ALGO', proto: 'Folks Finance', icon: '⬡', bg: '#0d2035', bal: '182,000 ALGO', usd: '$39,004', apy: '8.2%', chg: '+3.1%', h: 'good', up: true },
+      { asset: 'goBTC', proto: 'Algofi Vault', icon: '₿', bg: '#1f1200', bal: '0.218 BTC', usd: '$13,786', apy: '3.1%', chg: '-0.9%', h: 'good', up: false },
+      { asset: 'USDC', proto: 'Tinyman LP', icon: '$', bg: '#001220', bal: '8,240 USDC', usd: '$8,240', apy: '22.4%', chg: '+0.02%', h: 'good', up: true },
+      { asset: 'goETH', proto: 'Pact.fi LP', icon: 'Ξ', bg: '#120020', bal: '2.14 ETH', usd: '$7,322', apy: '14.8%', chg: '+1.4%', h: 'warn', up: true },
+      { asset: 'OPUL', proto: 'Humble DEX', icon: '◎', bg: '#001f10', bal: '1.2M OPUL', usd: '$40,920', apy: '44.1%', chg: '+8.2%', h: 'warn', up: true },
+      { asset: 'DEFLY', proto: 'Defly Wallet', icon: '⚡', bg: '#1f1f00', bal: '420K DEFLY', usd: '$51,366', apy: '61.2%', chg: '-2.1%', h: 'bad', up: false },
+    ];
+    const INITIAL_ALERTS = [
+      { type: 'critical', icon: '🔴', title: 'Liquidation Risk — Algofi Position', desc: 'ALGO collateral health factor dropped to 1.12 — approaching liquidation threshold of 1.0. Add collateral or repay debt immediately.', tags: ['LIQUIDATION', 'ALGOFI', 'URGENT'] },
+      { type: 'warning', icon: '⚠️', title: 'Abnormal TVL Drop — Folks Finance', desc: 'ALGO-USDC lending pool dropped 18.2% TVL in 30 minutes. Potential coordinated withdrawal or market event.', tags: ['TVL', 'FOLKS', 'MONITOR'] },
+      { type: 'warning', icon: '⚠️', title: 'Smart Contract Anomaly Detected', desc: 'Unusual pattern on TEAL app ID 9821034 — rapid micro-transactions may indicate exploit attempt. AI confidence: 84%.', tags: ['EXPLOIT', 'CONTRACT', 'AI'] },
+      { type: 'info', icon: '💡', title: 'High-Yield Opportunity Found', desc: 'USDC/ALGO pool on Tinyman offering 28.4% APY post-rebalance. Idle USDC could earn 3.2x current rate.', tags: ['YIELD', 'TINYMAN', 'OPPORTUNITY'] },
+      { type: 'info', icon: '📊', title: 'ALGO Price Surge: +11.2% in 1h', desc: 'ALGO moved +11.2% in 60 minutes on above-average volume. Favorable rebalancing window detected.', tags: ['PRICE', 'ALGO', 'MARKET'] },
+      { type: 'success', icon: '✅', title: 'Yield Harvest Auto-Completed', desc: 'Agent harvested 234.1 ALGO in yield rewards from Folks Finance and auto-compounded back into position.', tags: ['HARVEST', 'FOLKS', 'AUTO'] },
+    ];
+    const WALLETS_DATA = [
+      { id: 'pera', name: 'Pera Wallet', icon: '🦊', desc: 'Mobile & Browser', connected: false },
+      { id: 'myalgo', name: 'MyAlgo Wallet', icon: '🔐', desc: 'Algorand Web Wallet', connected: false },
+      { id: 'defly', name: 'Defly Wallet', icon: '⚡', desc: 'DeFi-first Wallet', connected: false },
+      { id: 'wc', name: 'WalletConnect', icon: '🔗', desc: 'Multi-chain v2', connected: false },
+      { id: 'kmd', name: 'KMD LocalNet', icon: '🛠', desc: 'AlgoKit Dev', connected: false },
+      { id: 'ledger', name: 'Ledger', icon: '🔒', desc: 'Hardware Wallet', connected: false },
+    ];
+    const TXS = [
+      { hash: 'ALGO7F2...9A3B', type: 'Swap', amount: '500,000 ALGO → 107,100 USDC', status: 'confirmed', time: '12s ago' },
+      { hash: 'ALGO3A9...1C2D', type: 'Lend', amount: '50,000 ALGO → Folks Finance', status: 'confirmed', time: '1m ago' },
+      { hash: 'ALGOB3E...4F5G', type: 'Harvest', amount: '234.1 ALGO yield auto-compounded', status: 'confirmed', time: '2m ago' },
+      { hash: 'ALGOC4F...7H8I', type: 'LP Add', amount: '10,000 USDC + 46,700 ALGO → Tinyman', status: 'confirmed', time: '5m ago' },
+      { hash: 'ALGOD5A...0J1K', type: 'Scan Log', amount: 'Agent scan — 1,247 txs analyzed', status: 'confirmed', time: '12s ago' },
+      { hash: 'ALGOE6B...2L3M', type: 'Alert Log', amount: 'On-chain alert written — Liquidation risk', status: 'pending', time: 'pending' },
+      { hash: 'ALGOF7C...4N5O', type: 'Borrow', amount: '8,000 USDC borrowed at 85% LTV', status: 'confirmed', time: '8m ago' },
+      { hash: 'ALGO18D...6P7Q', type: 'Close LP', amount: '5,000 USDC + 23,100 ALGO returned', status: 'confirmed', time: '11m ago' },
+      { hash: 'ALGO29E...8R9S', type: 'Alert Log', amount: 'Flash loan alert logged on-chain', status: 'confirmed', time: '14m ago' },
+      { hash: 'ALGO3AF...0T1U', type: 'Monitor', amount: 'Protocol TVL shift detected — Humble', status: 'confirmed', time: '18m ago' },
+    ];
+
+    let dynamicAlerts = [];
+    let blockNum = 42891234;
+    let scanCount = 847;
+    let lastScanTime = Date.now();
+
+    // ====== INIT ======
+    window.onload = function () {
+      buildTicker(); buildActivityFeed(); buildPortfolioTable(); buildAlerts();
+      buildTxLog(); buildWallets(); buildDonut(); buildYield(); buildPortfolioChart();
+      startSim();
+    };
+
+    // ====== NAV ======
+    const PAGE_META = {
+      dashboard: ['Overview Dashboard', 'Real-time DeFi monitoring · Algorand network'],
+      portfolio: ['My Portfolio', 'Holdings, positions & performance tracking'],
+      alerts: ['Alert Center', 'AI-generated · Blockchain-verified logs'],
+      transactions: ['Transaction Log', 'On-chain history & agent activity'],
+      wallets: ['Wallet Management', 'AlgoKit SDK · Connect & monitor wallets'],
+      config: ['Configuration', 'Agent settings, thresholds & integrations'],
+    };
+    function showPage(id, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      el.classList.add('active');
+      const [t, s] = PAGE_META[id];
+      document.getElementById('pageTitle').textContent = t;
+      document.getElementById('pageDesc').textContent = s;
+    }
+
+    // ====== TICKER ======
+    function buildTicker() {
+      const all = [...TICKERS, ...TICKERS];
+      document.getElementById('ticker').innerHTML = all.map(t => {
+        const up = t.chg >= 0;
+        return `<div class="ticker-item"><span class="ticker-sym">${t.sym}</span><span style="color:var(--text)">$${t.price < 0.01 ? t.price.toFixed(7) : t.price.toFixed(4)}</span><span class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'}${Math.abs(t.chg).toFixed(2)}%</span></div>`;
+      }).join('');
+    }
+
+    // ====== ACTIVITY ======
+    function buildActivityFeed() {
+      document.getElementById('activityFeed').innerHTML = ACTIVITIES.map(a =>
+        `<div class="activity-item"><div class="activity-icon" style="background:${a.bg}">${a.icon}</div><div class="activity-content"><div class="activity-title">${a.title}</div><div class="activity-desc">${a.desc}</div><div class="activity-time">${a.time}</div></div><div class="activity-amount ${a.cls}">${a.amount}</div></div>`
+      ).join('');
+    }
+
+    // ====== PORTFOLIO TABLE ======
+    function buildPortfolioTable() {
+      document.getElementById('portfolioTable').innerHTML = PORTFOLIO.map(r =>
+        `<tr><td><div class="token-cell"><div class="token-icon" style="background:${r.bg}">${r.icon}</div><div><div style="font-weight:700">${r.asset}</div><div style="font-size:10px;color:var(--text2);font-family:monospace">${r.proto}</div></div></div></td><td style="font-family:'DM Mono',monospace">${r.bal}</td><td style="font-weight:700">${r.usd}</td><td style="color:var(--accent2);font-family:monospace">${r.apy}</td><td class="${r.up ? 'up' : 'down'}" style="font-family:monospace">${r.chg}</td><td><span class="health-pill health-${r.h}">${r.h === 'good' ? 'HEALTHY' : r.h === 'warn' ? 'AT RISK' : 'DANGER'}</span></td><td><button class="btn btn-outline" style="font-size:9px;padding:4px 8px" onclick="showToast('Viewing ${r.asset} position...','info')">View</button></td></tr>`
+      ).join('');
+    }
+
+    // ====== ALERTS ======
+    function buildAlerts() {
+      const all = [...INITIAL_ALERTS, ...dynamicAlerts];
+      document.getElementById('alertsContainer').innerHTML = all.map((a, i) =>
+        `<div class="alert-card ${a.type}" id="al-${i}"><div class="alert-icon">${a.icon}</div><div class="alert-body"><div class="alert-title">${a.title}</div><div class="alert-desc">${a.desc}</div><div class="alert-meta">${a.tags.map(t => `<span class="alert-tag">${t}</span>`).join('')}<span class="alert-tag" style="margin-left:auto;color:var(--text3)">just now</span></div></div><button onclick="dismissAlert(${i})" style="background:none;border:none;color:var(--text3);cursor:pointer;font-size:18px;padding:4px 8px;flex-shrink:0">×</button></div>`
+      ).join('');
+    }
+    function dismissAlert(i) {
+      const el = document.getElementById('al-' + i);
+      if (el) { el.style.opacity = '0'; el.style.transform = 'translateX(16px)'; el.style.transition = 'all .25s'; setTimeout(() => el.remove(), 250); }
+      const b = document.getElementById('alertBadge');
+      const n = parseInt(b.textContent); if (n > 0) b.textContent = n - 1;
+    }
+    function markAllRead() {
+      document.querySelectorAll('.alert-card').forEach(c => { c.style.opacity = '0'; c.style.transition = 'opacity .25s'; setTimeout(() => c.remove(), 250); });
+      document.getElementById('alertBadge').textContent = '0';
+      showToast('All alerts cleared', 'success');
+    }
+    function generateAlert() {
+      const pool = [
+        { type: 'critical', icon: '🔴', title: 'Flash Loan Attack Detected!', desc: 'Suspicious flash loan on Tinyman — $2.1M rapid arbitrage. Monitoring for exploit patterns.', tags: ['FLASH-LOAN', 'TINYMAN', 'AI'] },
+        { type: 'warning', icon: '⚠️', title: 'Whale Movement Detected', desc: '5.2M ALGO moved to Binance. Short-term price pressure possible.', tags: ['WHALE', 'TRANSFER', 'PRICE'] },
+        { type: 'info', icon: '💡', title: 'Protocol Upgrade Available', desc: 'Folks Finance v2.1 upgrade ready. Migrate to earn 2% bonus APY.', tags: ['UPGRADE', 'FOLKS', 'MIGRATION'] },
+      ];
+      const a = pool[Math.floor(Math.random() * pool.length)];
+      dynamicAlerts.unshift(a);
+      buildAlerts();
+      const b = document.getElementById('alertBadge'); b.textContent = parseInt(b.textContent) + 1;
+      showToast('⚡ New alert: ' + a.title.substring(0, 30) + '...', a.type === 'critical' ? 'danger' : 'warn');
+    }
+
+    // ====== TX LOG ======
+    function buildTxLog() {
+      document.getElementById('txLog').innerHTML = TXS.map(tx =>
+        `<div class="tx-row"><span class="tx-hash">${tx.hash}</span><span class="tx-type">${tx.type}</span><span class="tx-amount">${tx.amount}</span><span class="tx-status tx-${tx.status}">${tx.status.toUpperCase()}</span><span style="color:var(--text3);font-size:10px;width:80px;text-align:right">${tx.time}</span></div>`
+      ).join('');
+    }
+
+    // ====== WALLETS ======
+    function buildWallets() {
+      document.getElementById('walletGrid').innerHTML = WALLETS_DATA.map(w =>
+        `<div class="wallet-card ${w.connected ? 'connected' : ''}" id="wc-${w.id}">
+      ${w.connected ? '<div class="wallet-status">● LIVE</div>' : ''}
+      <div class="wallet-logo">${w.icon}</div>
+      <div class="wallet-name">${w.name}</div>
+      <div class="wallet-desc">${w.desc}</div>
+      <div style="margin-top:12px">
+        <button class="btn ${w.connected ? 'btn-outline' : 'btn-primary'}" style="font-size:10px;padding:5px 14px" onclick="${w.connected ? 'disconnW(\'' + w.id + '\')' : 'connW(\'' + w.id + '\')'}">${w.connected ? 'Disconnect' : 'Connect'}</button>
+      </div>
+    </div>`
+      ).join('');
+    }
+    function connW(id) {
+      const w = WALLETS_DATA.find(x => x.id === id); if (!w) return;
+      w.connected = true; buildWallets();
+      document.getElementById('connectedWallet').textContent = w.name;
+      showToast('✓ ' + w.name + ' connected via AlgoKit', 'success');
+    }
+    function disconnW(id) {
+      const w = WALLETS_DATA.find(x => x.id === id); if (!w) return;
+      w.connected = false; buildWallets();
+      showToast(w.name + ' disconnected', 'info');
+    }
+
+    // ====== MODAL ======
+    function openModal() { document.getElementById('walletModal').classList.add('open'); }
+    function closeModal() { document.getElementById('walletModal').classList.remove('open'); }
+    document.getElementById('walletModal').addEventListener('click', e => { if (e.target === document.getElementById('walletModal')) closeModal(); });
+    function connectWallet(name, addr, el) {
+      document.querySelectorAll('.modal-wallet-item').forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+      const w = WALLETS_DATA.find(x => x.name.toLowerCase().includes(name.toLowerCase().split(' ')[0]));
+      if (w) { w.connected = true; buildWallets(); }
+      document.getElementById('connectedWallet').textContent = name.substring(0, 10) + '...';
+      setTimeout(() => { closeModal(); showToast('✓ ' + name + ' connected · ' + addr, 'success'); }, 500);
+    }
+
+    // ====== CHARTS ======
+    function buildPortfolioChart() {
+      const svg = document.getElementById('portfolioChart');
+      const pts = Array.from({ length: 30 }, (_, i) => {
+        const v = 60000 + Math.sin(i * .45) * 7000 + i * 750 + Math.random() * 3500;
+        return { x: (i / 29) * 600, y: 155 - (v - 52000) / 40000 * (155 - 15) - 8 };
+      });
+      const line = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ' ' + p.y).join(' ');
+      const area = line + ' L 600 155 L 0 155 Z';
+      svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00e5a0" stop-opacity=".28"/><stop offset="100%" stop-color="#00e5a0" stop-opacity="0"/></linearGradient></defs>
+    <path d="${area}" fill="url(#cg)"/>
+    <path d="${line}" fill="none" stroke="#00e5a0" stroke-width="2"/>
+    ${pts.filter((_, i) => i % 5 === 0).map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#00e5a0"/>`).join('')}`;
+    }
+    function buildDonut() {
+      const segs = [{ pct: .46, color: '#00e5a0', label: 'ALGO' }, { pct: .16, color: '#00b8ff', label: 'BTC' }, { pct: .14, color: '#ffd60a', label: 'ETH' }, { pct: .13, color: '#ff6b35', label: 'OPUL' }, { pct: .11, color: '#ff3b5c', label: 'DEFLY' }];
+      const svg = document.getElementById('donutChart');
+      const cx = 80, cy = 80, r = 60, inn = 38; let start = -Math.PI / 2;
+      svg.innerHTML = segs.map(s => {
+        const ang = s.pct * 2 * Math.PI, end = start + ang;
+        const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
+        const x2 = cx + r * Math.cos(end), y2 = cy + r * Math.sin(end);
+        const ix1 = cx + inn * Math.cos(end), iy1 = cy + inn * Math.sin(end);
+        const ix2 = cx + inn * Math.cos(start), iy2 = cy + inn * Math.sin(start);
+        const lg = ang > Math.PI ? 1 : 0;
+        const d = `M${x1},${y1} A${r},${r} 0 ${lg},1 ${x2},${y2} L${ix1},${iy1} A${inn},${inn} 0 ${lg},0 ${ix2},${iy2} Z`;
+        start = end; return `<path d="${d}" fill="${s.color}" opacity=".85"/>`;
+      }).join('');
+      document.getElementById('donutLegend').innerHTML = segs.map(s => `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><div style="width:9px;height:9px;border-radius:2px;background:${s.color}"></div><span style="font-size:11px;color:var(--text2);flex:1">${s.label}</span><span style="font-size:11px;font-family:monospace;color:var(--text)">${(s.pct * 100).toFixed(0)}%</span></div>`).join('');
+    }
+    function buildYield() {
+      const svg = document.getElementById('yieldChart');
+      const vals = [180, 210, 195, 285, 320, 298, 410, 390];
+      const weeks = ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8'];
+      const maxV = Math.max(...vals), padL = 10, padB = 25, bw = 26, gap = 8;
+      const totalW = (bw + gap) * vals.length;
+      const bars = vals.map((v, i) => {
+        const bh = (v / maxV) * (130 - padB - 10);
+        const x = padL + i * (bw + gap);
+        const y = 130 - padB - bh;
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="3" fill="url(#barGrad)"/>
+      <text x="${x + bw / 2}" y="${130 - 8}" text-anchor="middle" font-size="8" font-family="monospace" fill="#3d5a73">${weeks[i]}</text>
+      <text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" font-size="8" font-family="monospace" fill="#00e5a0">$${v}</text>`;
+      }).join('');
+      svg.innerHTML += bars;
+    }
+
+    // ====== SIMULATION ======
+    function startSim() {
+      setInterval(() => {
+        blockNum += Math.floor(Math.random() * 4) + 1;
+        document.getElementById('blockNum').textContent = blockNum.toLocaleString();
+        document.getElementById('tps').textContent = (1700 + Math.floor(Math.random() * 400)).toLocaleString();
+        document.getElementById('scanCount').textContent = scanCount;
+        const s = Math.floor((Date.now() - lastScanTime) / 1000);
+        document.getElementById('lastScan').textContent = s + 's ago';
+      }, 1000);
+      setInterval(() => {
+        lastScanTime = Date.now(); scanCount++;
+        const v = parseInt(document.getElementById('portfolioVal').textContent.replace(/[^0-9]/g, ''));
+        const d = Math.floor((Math.random() - .46) * 400);
+        document.getElementById('portfolioVal').textContent = '$' + (v + d).toLocaleString();
+        if (Math.random() < .28) {
+          const msgs = [['⬡ Block #' + blockNum + ' confirmed', 'info'], ['🔍 Agent scanned 1,247 transactions', 'info'], ['📈 ALGO price +0.4%', 'success'], ['⚠️ TVL movement on Tinyman', 'warn'], ['✓ Yield auto-compounded', 'success']];
+          const [m, t] = msgs[Math.floor(Math.random() * msgs.length)];
+          showToast(m, t);
+        }
+      }, 12000);
+    }
+
+    // ====== ACTIONS ======
+    function runScan() {
+      showToast('🔍 Agent scan initiated...', 'info');
+      setTimeout(() => { showToast('✓ Scan complete · 1,831 txs analyzed', 'success'); lastScanTime = Date.now(); scanCount++; }, 2000);
+    }
+    function saveConfig() { showToast('✓ Configuration saved & deployed', 'success'); }
+
+    // ====== TOAST ======
+    function showToast(msg, type = 'info') {
+      const colors = { success: 'var(--accent)', danger: 'var(--danger)', warn: 'var(--warn)', info: 'var(--accent2)' };
+      const icons = { success: '✓', danger: '🔴', warn: '⚠️', info: 'ℹ' };
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span style="color:${colors[type] || colors.info}">${icons[type] || icons.info}</span><span style="flex:1">${msg}</span>`;
+      c.appendChild(t);
+      t.onclick = () => { t.classList.add('removing'); setTimeout(() => t.remove(), 300); };
+      setTimeout(() => { if (t.parentNode) { t.classList.add('removing'); setTimeout(() => t.remove(), 300); } }, 4500);
+    }
+  </script>
+</body>
+
+</html>
